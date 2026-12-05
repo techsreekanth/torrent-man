@@ -1,6 +1,6 @@
 # Project status
 
-**Last updated:** 2026-12-05 · **Current phase:** 1 (Project foundation) — complete ·
+**Last updated:** 2026-12-05 · **Current phase:** 1 (Project foundation + Frontend design foundation) — complete ·
 **Next phase:** 2 (Engine core) — not started, scope needs owner confirmation
 
 ## Completed in Phase 1
@@ -130,3 +130,31 @@ None.
      permission; document it in `docs/ARCHITECTURE.md`.
    - Keep librqbit's `http-api` and `webui` features off.
 6. Do not commit or push without the owner's approval.
+
+---
+
+## Phase 1 Frontend Design Foundation (appended 2026-12-05)
+
+- [x] Global `oklch` design tokens, surface/border hierarchy, restrained blue accent, and reusable typography classes (`src/index.css`)
+- [x] Theme system supporting `system`, `light`, and `dark` modes with `localStorage` persistence and CSP-safe pre-render initialization (`src/lib/theme.ts`, `src/stores/uiStore.ts`, `src/main.tsx`)
+- [x] Added shadcn/ui primitives via CLI without extra npm dependencies (`input.tsx`, `badge.tsx`, `separator.tsx`, `tooltip.tsx`)
+- [x] Reusable state and shortcut primitives (`LoadingState`, `EmptyState`, `ErrorState`, `Kbd`)
+- [x] 3-zone desktop shell (`AppShell`, `Sidebar`, `Toolbar`, `StatusBar`) with all 7 sidebar sections and 6 toolbar controls (disabled placeholders for Phase 2+ torrent actions)
+- [x] Empty torrent dashboard (`TorrentDashboard`) with per-filter empty states and interactive search filtering
+- [x] Settings view (`SettingsView`) with live theme switching, live Rust `health_check` diagnostics (`HealthStatus`), keyboard shortcuts reference, and disabled Phase 4/5 placeholders
+- [x] Live Rust backend health indicator in the bottom status bar (`HealthIndicator`) using the existing typed `ipc.healthCheck()` contract
+- [x] Keyboard navigation (`1`–`6`, `7` / `⌘,`, `/`, `Escape`, and sidebar `↑`/`↓`/`Home`/`End`)
+- [x] Frontend unit & component tests expanded to 4 files / 13 tests (`src/App.test.tsx`, `src/lib/theme.test.ts`, `src/components/states/States.test.tsx`, `src/services/ipc.test.ts`)
+- [x] Design system documented in `docs/DESIGN_SYSTEM.md`
+
+### Files added / modified in Phase 1 Frontend Design Foundation
+
+- **Added:** `docs/DESIGN_SYSTEM.md`, `src/lib/theme.ts`, `src/lib/theme.test.ts`, `src/lib/navigation.ts`, `src/stores/uiStore.ts`, `src/components/ui/input.tsx`, `src/components/ui/badge.tsx`, `src/components/ui/separator.tsx`, `src/components/ui/tooltip.tsx`, `src/components/states/Kbd.tsx`, `src/components/states/LoadingState.tsx`, `src/components/states/EmptyState.tsx`, `src/components/states/ErrorState.tsx`, `src/components/states/States.test.tsx`, `src/components/layout/Sidebar.tsx`, `src/components/layout/Toolbar.tsx`, `src/components/layout/StatusBar.tsx`, `src/features/health/HealthIndicator.tsx`, `src/features/torrents/TorrentDashboard.tsx`, `src/features/settings/SettingsView.tsx`
+- **Modified:** `index.html`, `src/index.css`, `src/main.tsx`, `src/App.tsx`, `src/App.test.tsx`, `src/components/layout/AppShell.tsx`, `src/features/health/HealthStatus.tsx`, `docs/PROJECT_STATUS.md`
+- **Untouched:** All `src-tauri/` Rust backend/config files, `src/services/ipc.ts`, `src/stores/appStore.ts`, `docs/IPC_CONTRACT.md`, `package.json`, `yarn.lock`. Note: UI displays **TorrentFlow** while `src-tauri/tauri.conf.json` retains `Torrent Man` because backend/Tauri config files were not modified.
+
+### Verification (2026-12-05)
+
+- `yarn verify` (`typecheck`, `lint`, `format:check`, `test`, `rust:fmt`, `rust:lint`, `rust:test`) — run after final edits (see latest run below).
+- `yarn build` (`tsc && vite build`) — production frontend bundle built cleanly.
+- **Not verified:** Interactive Chrome DevTools visual inspection was blocked because Chrome remote debugging (`DevToolsActivePort`) was not running/available in the environment; `yarn tauri dev` was not launched interactively.
