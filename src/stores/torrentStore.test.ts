@@ -91,6 +91,23 @@ test("loadInitial loads torrents and global stats when engine is ready", async (
   expect(state.global?.activeTorrentCount).toBe(1);
 });
 
+test("loadInitial stays loading while the engine is still initialising", async () => {
+  vi.mocked(ipc.getEngineStatus).mockResolvedValue({
+    state: "initialising",
+    error: null,
+    dhtEnabled: false,
+    listenPort: null,
+    persistenceEnabled: true,
+    torrentCount: 0,
+  });
+
+  await useTorrentStore.getState().loadInitial();
+
+  expect(useTorrentStore.getState().initialStatus).toBe("loading");
+  expect(useTorrentStore.getState().engine?.state).toBe("initialising");
+  expect(ipc.listTorrents).not.toHaveBeenCalled();
+});
+
 test("loadInitial ignores stale response if torrents:update arrives mid-flight", async () => {
   let resolveList!: (value: TorrentSummary[]) => void;
   vi.mocked(ipc.getEngineStatus).mockResolvedValue({
@@ -156,12 +173,34 @@ test("subscribe cleans up immediately if unmounted before onTorrentsUpdate resol
     }),
   );
 
-  const cleanup = useTorrentStore.getState().subscribe();
-  cleanup();
+  const subscription = useTorrentStore.getState().subscribe();
+  subscription.unsubscribe();
   resolveListen(unlisten);
-  await Promise.resolve();
+  await subscription.ready;
 
   expect(unlisten).toHaveBeenCalledTimes(1);
+});
+
+test("subscribe does not resolve ready until the listener is attached", async () => {
+  let resolveListen!: (fn: () => void) => void;
+  vi.mocked(ipc.onTorrentsUpdate).mockReturnValue(
+    new Promise((resolve) => {
+      resolveListen = resolve;
+    }),
+  );
+
+  const subscription = useTorrentStore.getState().subscribe();
+  let attached = false;
+  void subscription.ready.then(() => {
+    attached = true;
+  });
+  await Promise.resolve();
+  expect(attached).toBe(false);
+
+  resolveListen(vi.fn());
+  await subscription.ready;
+  expect(attached).toBe(true);
+  subscription.unsubscribe();
 });
 
 test("pauseTorrent ignores INVALID_STATE errors without surfacing actionError", async () => {

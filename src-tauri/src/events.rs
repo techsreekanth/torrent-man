@@ -32,8 +32,11 @@ pub fn spawn_stats_emitter(app: AppHandle, engine: TorrentEngine) {
             if last_sent.as_ref() == Some(&update) {
                 continue;
             }
+            // Keep the previous snapshot when the emit fails so the next tick retries.
+            // The ready transition is sent only once; dropping it would leave the UI waiting.
             if let Err(error) = app.emit(TORRENTS_UPDATE_EVENT, &update) {
                 tracing::warn!(%error, "could not emit torrents:update");
+                continue;
             }
             last_sent = Some(update);
         }

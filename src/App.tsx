@@ -71,10 +71,20 @@ export default function App() {
   }, [checkHealth]);
 
   useEffect(() => {
-    const unsubscribe = useTorrentStore.getState().subscribe();
-    void useTorrentStore.getState().loadInitial();
-    void useTorrentStore.getState().loadDownloadDirectory();
-    return unsubscribe;
+    let cancelled = false;
+    const subscription = useTorrentStore.getState().subscribe();
+    // Wait until the listener exists. The engine can become ready in the same
+    // moment the window opens, and a status read that happens first would miss
+    // that one-time event.
+    void subscription.ready.then(() => {
+      if (cancelled) return;
+      void useTorrentStore.getState().loadInitial();
+      void useTorrentStore.getState().loadDownloadDirectory();
+    });
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

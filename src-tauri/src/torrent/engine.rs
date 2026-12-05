@@ -307,9 +307,28 @@ impl TorrentEngine {
                 let resolved = engine
                     .resolve(&task_session, AddTorrent::from_url(link), AppError::Engine)
                     .await?;
-                engine
+                // `AbortHandle` is only checked when this task next waits. Removal deletes
+                // the pending entry first, so look at that map before starting the torrent.
+                if !lock(&engine.inner.pending).contains_key(&hash) {
+                    return Ok(None);
+                }
+                let handle = engine
                     .start_resolved(&task_session, resolved, paused, added_at, Vec::new())
-                    .await
+                    .await?;
+                if !lock(&engine.inner.pending).contains_key(&hash) {
+                    // The user removed it while librqbit was adding it. Undo that add
+                    // and keep whatever files were already written.
+                    if let Err(error) = task_session.delete(by_hash(hash), false).await {
+                        tracing::warn!(
+                            info_hash = %hash.as_string(),
+                            %error,
+                            "removed magnet was still started"
+                        );
+                    }
+                    lock(&engine.inner.added_at_unix_ms).remove(&hash);
+                    return Ok(None);
+                }
+                Ok(Some(handle))
             }
             .await;
 
@@ -319,8 +338,8 @@ impl TorrentEngine {
                     pending.remove(&hash);
                 }
                 Err(error) => {
-                    tracing::warn!(info_hash = %hash.as_string(), %error, "magnet failed");
                     if let Some(entry) = pending.get_mut(&hash) {
+                        tracing::warn!(info_hash = %hash.as_string(), %error, "magnet failed");
                         entry.error = Some(error.to_string());
                         entry.task = None;
                     }
@@ -336,9 +355,11 @@ impl TorrentEngine {
                 }
                 Ok(pending_summary(hash, entry))
             }
-            // The task already finished and moved the torrent into the session.
+            // Finished already, or shutdown removed the entry before we stored the handle.
+            // Abort is a no-op on a finished task and cancels one that is still running.
             None => {
                 drop(pending);
+                task.abort();
                 self.find(&session, hash)
                     .map(|handle| self.summarize(&handle))
             }
@@ -1081,6 +1102,33 @@ mod tests {
         };
         engine.remove(remove).await.unwrap();
         assert!(engine.list().unwrap().is_empty());
+        engine.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_removed_magnet_does_not_reappear_after_metadata_fails() {
+        let tmp = TempDir::new();
+        let engine = engine(tmp.path()).await;
+        let id = format!("{:040x}", 42u32);
+        engine
+            .add_magnet(TorrentAddRequest {
+                magnet: format!("magnet:?xt=urn:btih:{id}&dn=Gone"),
+                paused: false,
+            })
+            .await
+            .unwrap();
+        // Remove before the metadata fetch finishes. delete_files is set on purpose:
+        // a magnet that never became a torrent has nothing on disk, and must still go.
+        engine
+            .remove(TorrentRemoveRequest {
+                id: id.clone(),
+                delete_files: true,
+            })
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(engine.list().unwrap().is_empty());
+        assert_eq!(engine.details(&id).unwrap_err().code(), "TORRENT_NOT_FOUND");
         engine.shutdown().await;
     }
 

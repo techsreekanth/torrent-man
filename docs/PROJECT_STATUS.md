@@ -1,9 +1,9 @@
 # Project status
 
-**Last updated:** 2026-12-05 · **Current phase:** 2 (Core torrent engine + Functional frontend integration) — complete ·
-**Next phase:** 3 (Downloads UI polish) — not started, scope needs owner confirmation
+**Last updated:** 2026-12-05 · **Current phase:** 2 — QA result **PASS WITH WARNINGS** ·
+**Next phase:** 3 (Downloads UI polish) — not started
 
-The newest section is at the bottom: "Phase 2 — Functional frontend integration".
+The newest section is at the bottom: "Phase 2 — QA".
 
 ## Completed in Phase 1
 
@@ -379,3 +379,32 @@ Phase write-up: `docs/phases/PHASE_02_FRONTEND.md`.
 4. Click **Add Torrent**, click **Choose .torrent File…**, test cancelling once, then pick a valid `.torrent` file and confirm it appears in the dashboard.
 5. Select an active torrent and test **Pause**, **Resume**, sidebar status filters (`1`–`6`), and search (`/`).
 6. Click **Remove** and confirm default removal keeps files on disk; optionally test removing another test torrent with **Also permanently delete downloaded files** checked.
+
+---
+
+## Phase 2 — QA (appended 2026-12-05)
+
+Report: `docs/phases/PHASE_02_QA_REPORT.md`.
+
+**Result: PASS WITH WARNINGS.** Phase 3 was not started. Nothing was committed.
+
+### Fixes
+
+- The torrent event listener is attached before the first engine read, so a ready snapshot that fires once cannot be missed. The dashboard stays in a loading state while the engine is still initialising.
+- A magnet removed during metadata fetch is not started; if librqbit already added it, that add is undone and the files are kept.
+- A failed `torrents:update` emit is retried on the next tick.
+
+### Verification run in this QA session
+
+- `yarn verify` — passed. Vitest 8 files / 34 tests. `cargo test` 34 tests.
+- `cargo check --manifest-path src-tauri/Cargo.toml` — passed.
+- `yarn build` — passed. JS 397.81 kB (gzip 125.97 kB), CSS 57.71 kB.
+- `yarn audit --level moderate` — 0 vulnerabilities in 528 packages.
+- `cargo audit` — not run. `cargo-audit` is not installed.
+- `yarn tauri dev` — started. Log: `starting Torrent Man version="0.1.0"`, then `torrent engine ready listen_addr=Some([::]:63453)`, then `health_check` for `0.1.0` / `macos` / `aarch64`. Debug process RSS about 123 MB. One `ps` sample showed 14.0% CPU just after ready and 0.0% about three seconds later. Not a benchmark.
+- Public torrent downloads — skipped. DHT bootstrap did contact public nodes during launch; that is not a content download.
+- Native file and folder pickers, and Cmd+Q — not tested. Sending Cmd+Q from this session was refused (`osascript` error 1002, keystrokes not allowed). SIGTERM exited 143 and did not log `torrent engine stopped`. `engine.shutdown()` is covered by the Rust tests.
+
+### Blockers
+
+None for Phase 2. The untested GUI paths above are warnings, not blockers.

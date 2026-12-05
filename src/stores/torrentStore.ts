@@ -13,6 +13,12 @@ import {
 export type InitialLoadStatus = "idle" | "loading" | "ready" | "error";
 export type DirectoryStatus = "idle" | "loading" | "saving" | "error";
 
+export interface TorrentSubscription {
+  unsubscribe: () => void;
+  /** Resolves once the listener is attached, or the attach attempt has finished failing. */
+  ready: Promise<void>;
+}
+
 interface TorrentStore {
   engine: TorrentEngineStatus | null;
   torrents: TorrentSummary[];
@@ -29,7 +35,7 @@ interface TorrentStore {
   directoryError: IpcError | null;
 
   apply: (update: TorrentsUpdate) => void;
-  subscribe: () => () => void;
+  subscribe: () => TorrentSubscription;
   loadInitial: () => Promise<void>;
   selectTorrent: (id: string | null) => void;
   clearActionError: () => void;
@@ -113,6 +119,10 @@ export const useTorrentStore = create<TorrentStore>()((set, get) => ({
   subscribe: () => {
     let stop: (() => void) | undefined;
     let cancelled = false;
+    let markReady: () => void = () => {};
+    const ready = new Promise<void>((resolve) => {
+      markReady = resolve;
+    });
 
     void ipc
       .onTorrentsUpdate((update) => {
@@ -125,13 +135,19 @@ export const useTorrentStore = create<TorrentStore>()((set, get) => ({
           stop = unlisten;
         }
       })
-      .catch(() => {
-        // Subscription failures surface via command errors when running outside Tauri.
-      });
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          set({ initialError: toIpcError(error), initialStatus: "error" });
+        }
+      })
+      .finally(markReady);
 
-    return () => {
-      cancelled = true;
-      stop?.();
+    return {
+      unsubscribe: () => {
+        cancelled = true;
+        stop?.();
+      },
+      ready,
     };
   },
 
@@ -154,9 +170,13 @@ export const useTorrentStore = create<TorrentStore>()((set, get) => ({
       }
 
       if (engine.state === "initialising" || engine.state === "stopped") {
-        // Wait for `torrents:update` once the engine finishes initialising.
+        // The listener is already attached. Stay on "loading" until the ready
+        // event arrives so an empty list is not shown as a finished load.
         if (snapshotVersion === startSnapshotVersion) {
-          set({ engine, initialStatus: "ready" });
+          set({
+            engine,
+            initialStatus: engine.state === "initialising" ? "loading" : "ready",
+          });
         }
         return;
       }
