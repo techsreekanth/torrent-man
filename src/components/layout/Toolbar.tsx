@@ -17,21 +17,39 @@ interface ToolbarProps {
   theme: ThemePreference;
   resolvedTheme: ResolvedTheme;
   onCycleTheme: () => void;
+
+  canAdd: boolean;
+  canResume: boolean;
+  canPause: boolean;
+  canRemove: boolean;
+  addDisabledReason?: string;
+  resumeDisabledReason?: string;
+  pauseDisabledReason?: string;
+  removeDisabledReason?: string;
+  onAddTorrent: () => void;
+  onAddMagnet: () => void;
+  onResume: () => void;
+  onPause: () => void;
+  onRemove: () => void;
 }
 
-interface DisabledActionProps {
+interface ToolbarActionProps {
   label: string;
   compactLabel?: boolean;
+  disabled: boolean;
   tooltip: string;
   icon: typeof FilePlus2;
+  onClick: () => void;
 }
 
-function DisabledToolbarButton({
+function ToolbarButton({
   label,
   compactLabel = false,
+  disabled,
   tooltip,
   icon: Icon,
-}: DisabledActionProps) {
+  onClick,
+}: ToolbarActionProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -40,7 +58,8 @@ function DisabledToolbarButton({
             type="button"
             variant="outline"
             size="sm"
-            disabled
+            disabled={disabled}
+            onClick={onClick}
             aria-label={label}
             className="h-7 gap-1.5 rounded-md px-2 text-xs font-medium"
           >
@@ -71,6 +90,19 @@ export function Toolbar({
   theme,
   resolvedTheme,
   onCycleTheme,
+  canAdd,
+  canResume,
+  canPause,
+  canRemove,
+  addDisabledReason = "Torrent engine is not ready",
+  resumeDisabledReason = "Select a paused or completed torrent to resume",
+  pauseDisabledReason = "Select an active torrent to pause",
+  removeDisabledReason = "Select a torrent to remove",
+  onAddTorrent,
+  onAddMagnet,
+  onResume,
+  onPause,
+  onRemove,
 }: ToolbarProps) {
   const ThemeIcon = theme === "system" ? Monitor : resolvedTheme === "dark" ? Moon : Sun;
 
@@ -81,36 +113,46 @@ export function Toolbar({
         aria-label="Torrent actions"
         className="flex min-w-0 items-center gap-1.5"
       >
-        <DisabledToolbarButton
+        <ToolbarButton
           label="Add Torrent"
           icon={FilePlus2}
-          tooltip="Add .torrent file — available in Phase 2"
+          disabled={!canAdd}
+          tooltip={canAdd ? "Add a .torrent file" : addDisabledReason}
+          onClick={onAddTorrent}
         />
-        <DisabledToolbarButton
+        <ToolbarButton
           label="Add Magnet Link"
           icon={Link2}
-          tooltip="Add magnet link — available in Phase 2"
+          disabled={!canAdd}
+          tooltip={canAdd ? "Add a magnet URI" : addDisabledReason}
+          onClick={onAddMagnet}
         />
 
         <Separator orientation="vertical" className="mx-1 h-4" />
 
-        <DisabledToolbarButton
-          label="Start"
+        <ToolbarButton
+          label="Resume"
           compactLabel
           icon={Play}
-          tooltip="Start selected torrent — no active torrents"
+          disabled={!canResume}
+          tooltip={canResume ? "Resume selected torrent" : resumeDisabledReason}
+          onClick={onResume}
         />
-        <DisabledToolbarButton
+        <ToolbarButton
           label="Pause"
           compactLabel
           icon={Pause}
-          tooltip="Pause selected torrent — no active torrents"
+          disabled={!canPause}
+          tooltip={canPause ? "Pause selected torrent" : pauseDisabledReason}
+          onClick={onPause}
         />
-        <DisabledToolbarButton
+        <ToolbarButton
           label="Remove"
           compactLabel
           icon={Trash2}
-          tooltip="Remove selected torrent — no active torrents"
+          disabled={!canRemove}
+          tooltip={canRemove ? "Remove selected torrent" : removeDisabledReason}
+          onClick={onRemove}
         />
       </div>
 

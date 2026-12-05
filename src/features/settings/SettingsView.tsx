@@ -1,12 +1,14 @@
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { FolderOpen, Monitor, Moon, Sun } from "lucide-react";
 
+import { ErrorState } from "@/components/states/ErrorState";
 import { Kbd } from "@/components/states/Kbd";
-import { Badge } from "@/components/ui/badge";
+import { LoadingState } from "@/components/states/LoadingState";
 import { Button } from "@/components/ui/button";
 import { HealthStatus } from "@/features/health/HealthStatus";
 import type { ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useTorrentStore } from "@/stores/torrentStore";
 import { useUiStore } from "@/stores/uiStore";
 
 const THEME_OPTIONS: readonly {
@@ -39,7 +41,7 @@ const SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "1 – 6", label: "Switch torrent filter" },
   { keys: "/", label: "Focus torrent search" },
   { keys: "7 / ⌘ ,", label: "Open Settings" },
-  { keys: "↑ / ↓", label: "Navigate sidebar items" },
+  { keys: "↑ / ↓", label: "Navigate sidebar or torrents" },
   { keys: "Esc", label: "Clear or blur search" },
 ];
 
@@ -47,7 +49,20 @@ export function SettingsView() {
   const theme = useUiStore((s) => s.theme);
   const resolvedTheme = useUiStore((s) => s.resolvedTheme);
   const setTheme = useUiStore((s) => s.setTheme);
+
+  const downloadDirectory = useTorrentStore((s) => s.downloadDirectory);
+  const directoryStatus = useTorrentStore((s) => s.directoryStatus);
+  const directoryError = useTorrentStore((s) => s.directoryError);
+  const loadDownloadDirectory = useTorrentStore((s) => s.loadDownloadDirectory);
+  const changeDownloadDirectory = useTorrentStore((s) => s.changeDownloadDirectory);
+
   const themeButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (downloadDirectory === null && directoryStatus === "idle") {
+      void loadDownloadDirectory();
+    }
+  }, [downloadDirectory, directoryStatus, loadDownloadDirectory]);
 
   function moveTheme(nextIndex: number) {
     const next = THEME_OPTIONS[nextIndex];
@@ -78,11 +93,11 @@ export function SettingsView() {
       <div className="border-border-subtle border-b pb-4">
         <h2 className="text-foreground text-base font-semibold tracking-tight">Settings</h2>
         <p className="tf-caption mt-1">
-          Configure appearance, verify backend diagnostics, and preview upcoming preferences.
+          Configure appearance, default download folder, and runtime diagnostics.
         </p>
       </div>
 
-      {/* Appearance — live in Phase 1 */}
+      {/* Appearance */}
       <section aria-labelledby="appearance-heading" className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h3 id="appearance-heading" className="tf-heading-section">
@@ -154,90 +169,62 @@ export function SettingsView() {
         </div>
       </section>
 
-      {/* Engine & Diagnostics — live Rust IPC health check */}
+      {/* Download Directory */}
+      <section aria-labelledby="storage-heading" className="space-y-2.5">
+        <h3 id="storage-heading" className="tf-heading-section">
+          Downloads &amp; Storage
+        </h3>
+
+        <div className="border-border bg-card space-y-3 rounded-lg border p-4">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="min-w-0">
+              <p className="text-foreground text-[13px] font-medium">Default download directory</p>
+              <p className="tf-caption mt-0.5">
+                Applies to torrents added afterwards. Existing torrents stay in their current
+                folders.
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={directoryStatus === "saving" || directoryStatus === "loading"}
+              onClick={() => void changeDownloadDirectory()}
+              className="h-7 shrink-0 text-xs"
+            >
+              <FolderOpen aria-hidden="true" />
+              {directoryStatus === "saving" ? "Choosing…" : "Change…"}
+            </Button>
+          </div>
+
+          <div className="border-border-subtle bg-surface-subtle/60 rounded-md border px-3 py-2">
+            {directoryStatus === "loading" && downloadDirectory === null ? (
+              <LoadingState compact label="Loading download directory…" />
+            ) : (
+              <p className="tf-mono-meta text-foreground truncate text-xs">
+                {downloadDirectory ?? "Unavailable"}
+              </p>
+            )}
+          </div>
+
+          {directoryError ? (
+            <ErrorState
+              compact
+              title="Invalid download directory"
+              message={directoryError.message}
+              code={directoryError.code}
+            />
+          ) : null}
+        </div>
+      </section>
+
+      {/* Engine & Diagnostics */}
       <section aria-labelledby="diagnostics-heading" className="space-y-2.5">
         <h3 id="diagnostics-heading" className="tf-heading-section">
           Engine &amp; Diagnostics
         </h3>
         <HealthStatus />
-      </section>
-
-      {/* Downloads & Storage — Phase 4 placeholder */}
-      <section aria-labelledby="storage-heading" className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h3 id="storage-heading" className="tf-heading-section">
-            Downloads &amp; Storage
-          </h3>
-          <Badge variant="secondary" className="text-muted-foreground text-[10px] font-normal">
-            Planned · Phase 4
-          </Badge>
-        </div>
-
-        <div className="border-border bg-card divide-border-subtle divide-y rounded-lg border opacity-75">
-          <div className="flex flex-col justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-foreground text-[13px] font-medium">Default download folder</p>
-              <p className="tf-caption mt-0.5">
-                Directory picker and persistent path storage arrive in Phase 4.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="tf-mono-meta border-border bg-surface-subtle text-muted-foreground rounded border px-2 py-1 text-[11px]">
-                Not configured
-              </span>
-              <Button type="button" variant="outline" size="sm" disabled className="h-7 text-xs">
-                <FolderOpen aria-hidden="true" />
-                Choose…
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <div>
-              <p className="text-foreground text-[13px] font-medium">
-                Start transfers automatically
-              </p>
-              <p className="tf-caption mt-0.5">
-                Begin downloading immediately after adding a torrent or magnet link.
-              </p>
-            </div>
-            <Badge variant="outline" className="text-muted-foreground text-[11px] font-normal">
-              Unavailable
-            </Badge>
-          </div>
-        </div>
-      </section>
-
-      {/* Network & Bandwidth — Phase 5 placeholder */}
-      <section aria-labelledby="network-heading" className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h3 id="network-heading" className="tf-heading-section">
-            Network &amp; Bandwidth
-          </h3>
-          <Badge variant="secondary" className="text-muted-foreground text-[10px] font-normal">
-            Planned · Phase 5
-          </Badge>
-        </div>
-
-        <div className="border-border bg-card divide-border-subtle divide-y rounded-lg border opacity-75">
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <div>
-              <p className="text-foreground text-[13px] font-medium">Global speed limits</p>
-              <p className="tf-caption mt-0.5">
-                Configure maximum download and upload throughput caps.
-              </p>
-            </div>
-            <span className="tf-mono-meta text-muted-foreground">Not configured</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <div>
-              <p className="text-foreground text-[13px] font-medium">Concurrent active transfers</p>
-              <p className="tf-caption mt-0.5">Queueing limits and seeding ratio rules.</p>
-            </div>
-            <span className="tf-mono-meta text-muted-foreground">Not configured</span>
-          </div>
-        </div>
       </section>
 
       {/* Keyboard shortcuts reference */}

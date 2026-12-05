@@ -17,9 +17,9 @@ const ALL_TORRENTS_SECTION: SidebarSection = {
   label: "All Torrents",
   group: "transfers",
   shortcutHint: "1",
-  emptyTitle: "No torrents in your workspace",
+  emptyTitle: "No torrents yet",
   emptyDescription:
-    "TorrentFlow's Phase 1 foundation is ready. Adding .torrent files and magnet links will be enabled in Phase 2.",
+    "Add a .torrent file or paste a magnet link from the toolbar to start downloading.",
 };
 
 export const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
@@ -31,7 +31,7 @@ export const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     shortcutHint: "2",
     emptyTitle: "No active downloads",
     emptyDescription:
-      "Active transfers and real-time download progress will appear here once the torrent engine is connected.",
+      "Torrents currently fetching metadata, checking files, or downloading will appear here.",
   },
   {
     id: "completed",
@@ -39,8 +39,7 @@ export const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     group: "transfers",
     shortcutHint: "3",
     emptyTitle: "No completed torrents",
-    emptyDescription:
-      "Finished downloads verified and ready to open in Finder will be listed here.",
+    emptyDescription: "Finished downloads will appear here once verification completes.",
   },
   {
     id: "seeding",
@@ -48,8 +47,7 @@ export const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     group: "transfers",
     shortcutHint: "4",
     emptyTitle: "Not seeding any torrents",
-    emptyDescription:
-      "Torrents currently sharing pieces with peers will be displayed in this view.",
+    emptyDescription: "Completed torrents actively sharing pieces with peers will appear here.",
   },
   {
     id: "paused",
@@ -57,7 +55,7 @@ export const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     group: "transfers",
     shortcutHint: "5",
     emptyTitle: "No paused torrents",
-    emptyDescription: "Transfers paused manually or by queue limits will stay organized here.",
+    emptyDescription: "Torrents you pause before completion will remain organized here.",
   },
   {
     id: "failed",

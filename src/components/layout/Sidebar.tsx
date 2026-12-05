@@ -138,9 +138,6 @@ export function Sidebar({ activeSection, onSelectSection, counts = {} }: Sidebar
           </div>
           <h1 className="text-foreground text-[13px] font-semibold tracking-tight">TorrentFlow</h1>
         </div>
-        <span className="tf-mono-meta border-border bg-background/70 text-muted-foreground rounded border px-1.5 py-0.5 text-[10px]">
-          Phase 1
-        </span>
       </div>
 
       <nav

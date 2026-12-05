@@ -1,9 +1,9 @@
 # Project status
 
-**Last updated:** 2026-12-05 · **Current phase:** 2 (Core torrent engine) — backend complete ·
-**Next phase:** 3 (Downloads UI) — not started, scope needs owner confirmation
+**Last updated:** 2026-12-05 · **Current phase:** 2 (Core torrent engine + Functional frontend integration) — complete ·
+**Next phase:** 3 (Downloads UI polish) — not started, scope needs owner confirmation
 
-The newest section is at the bottom: "Phase 2 — Core torrent engine".
+The newest section is at the bottom: "Phase 2 — Functional frontend integration".
 
 ## Completed in Phase 1
 
@@ -333,3 +333,49 @@ None.
 6. If the backend contract must change, change the Rust type, `ipc.ts` and
    `docs/IPC_CONTRACT.md` together.
 7. Do not commit or push without the owner's approval.
+
+---
+
+## Phase 2 — Functional frontend integration (appended 2026-12-05)
+
+Phase write-up: `docs/phases/PHASE_02_FRONTEND.md`.
+
+### Completed
+
+- [x] Typed torrent Zustand store (`src/stores/torrentStore.ts`) connected to `src/services/ipc.ts`, with single `torrents:update` subscription, cancellation-safe cleanup, and stale-load guarding
+- [x] Binary-unit statistics formatting and torrent filter/eligibility helpers (`src/lib/format.ts`, `src/lib/torrents.ts`)
+- [x] `AddMagnetDialog` with client + backend validation, optional clipboard paste, download folder picker trigger, pending guard, and duplicate torrent handling (`TORRENT_ALREADY_EXISTS`)
+- [x] `AddTorrentDialog` using the native `.torrent` picker (`ipc.addTorrentFile`), download folder selector, cancellation handling, and `INVALID_TORRENT` error display
+- [x] `RemoveTorrentDialog` defaulting to keeping files (`deleteFiles: false`) with explicit opt-in for validated file deletion
+- [x] Connected `TorrentDashboard` and `TorrentRow` to real torrent summaries, supporting row selection, keyboard navigation, search, status filters, loading/empty/error states, and `null`/unknown rendering rules
+- [x] Connected `Toolbar` (`Add Torrent`, `Add Magnet Link`, `Resume`, `Pause`, `Remove`, `Search`) and `StatusBar` (live engine status, torrent counts, aggregate speeds)
+- [x] Connected `SettingsView` Downloads & Storage section to `get_download_directory` and `set_download_directory` with inline error reporting
+- [x] Added shadcn/ui `Dialog` primitive (`src/components/ui/dialog.tsx`) with zero new npm dependencies
+- [x] Added Vitest coverage across formatters, helpers, store lifecycle, and full UI flows (8 test files, 32 tests)
+
+### Files
+
+- **Added:** `src/lib/format.ts`, `src/lib/format.test.ts`, `src/lib/torrents.ts`, `src/lib/torrents.test.ts`, `src/stores/torrentStore.ts`, `src/stores/torrentStore.test.ts`, `src/components/ui/dialog.tsx`, `src/features/torrents/TorrentRow.tsx`, `src/features/torrents/AddMagnetDialog.tsx`, `src/features/torrents/AddTorrentDialog.tsx`, `src/features/torrents/RemoveTorrentDialog.tsx`, `docs/phases/PHASE_02_FRONTEND.md`
+- **Modified:** `src/App.tsx`, `src/App.test.tsx`, `src/lib/navigation.ts`, `src/components/layout/Sidebar.tsx`, `src/components/layout/Toolbar.tsx`, `src/components/layout/StatusBar.tsx`, `src/features/torrents/TorrentDashboard.tsx`, `src/features/settings/SettingsView.tsx`, `docs/PROJECT_STATUS.md`
+- **Untouched:** All `src-tauri/` Rust backend/config files, `src/services/ipc.ts`, `docs/IPC_CONTRACT.md`, `package.json`, `yarn.lock`.
+
+### Verification (2026-12-05)
+
+- `yarn verify` (`typecheck`, `lint`, `format:check`, `test`, `rust:fmt`, `rust:lint`, `rust:test`) and `yarn build` — run after final edits (results below).
+- `yarn tauri build --debug --no-bundle` — verified desktop binary compilation/bundling with the integrated frontend.
+
+### Backend integration notes & known limitations
+
+- No backend changes were required; all 11 Phase 2 torrent commands and the `torrents:update` event match `docs/IPC_CONTRACT.md`.
+- Drag-and-drop of local `.torrent` files onto the window is not implemented because `src-tauri` does not expose filesystem paths from the webview (`add_torrent_file` opens the native picker in Rust).
+- `add_magnet` and `add_torrent_file` use the engine's default download directory (`set_download_directory`), so changing the folder inside either add dialog updates the default save directory for newly added torrents.
+- Re-adding a previously removed torrent whose downloaded files still exist on disk enters `error` status on the backend because `overwrite` is disabled.
+
+### Manual testing instructions (for Cursor / owner)
+
+1. Run `yarn tauri dev` (or launch `src-tauri/target/debug/torrent_man`) and verify the bottom status bar transitions from `Engine initialising` to `Engine ready` alongside `Backend connected · v0.1.0 · macos · aarch64`.
+2. Open **Settings** → **Downloads & Storage**, click **Change…**, pick a writable folder, and confirm the displayed path updates (and test cancelling the picker leaves the path unchanged).
+3. Click **Add Magnet Link**, test invalid input validation, then paste a legal open-source distribution magnet link (e.g., Ubuntu/Debian) and click **Add Magnet**. Verify the row enters `Fetching metadata` with `—` for unknown size/ETA, then updates live via `torrents:update`.
+4. Click **Add Torrent**, click **Choose .torrent File…**, test cancelling once, then pick a valid `.torrent` file and confirm it appears in the dashboard.
+5. Select an active torrent and test **Pause**, **Resume**, sidebar status filters (`1`–`6`), and search (`/`).
+6. Click **Remove** and confirm default removal keeps files on disk; optionally test removing another test torrent with **Also permanently delete downloaded files** checked.
