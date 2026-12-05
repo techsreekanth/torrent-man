@@ -58,7 +58,7 @@ All colors are defined in `oklch` for `:root` (light mode) and `.dark` (dark mod
 
 - Supported preferences: `"system"` (default), `"light"`, `"dark"`.
 - Persistence key: `localStorage` (`torrentflow.theme`).
-- CSP-safe initialization: `src/main.tsx` calls `applyThemeToDocument(getStoredThemePreference())` synchronously before React mounts—no inline `<script>` in `index.html`.
+- CSP-safe initialization: `public/theme-init.js` is a blocking same-origin script (allowed by `default-src 'self'`) that sets `.dark` before first paint. `src/main.tsx` applies the same preference again before React mounts. There is no inline script. `color-scheme` follows the `.dark` class from `src/index.css`.
 - Live system sync: `App.tsx` subscribes to `window.matchMedia("(prefers-color-scheme: dark)")` via `subscribeToSystemTheme` and updates `.dark` on `<html>` and `color-scheme` automatically when set to `"system"`.
 - Users can switch themes via the toolbar quick-cycle button (`Toolbar.tsx`) or the Settings Appearance selector (`SettingsView.tsx`).
 

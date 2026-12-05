@@ -158,3 +158,47 @@ None.
 - `yarn verify` (`typecheck`, `lint`, `format:check`, `test`, `rust:fmt`, `rust:lint`, `rust:test`) — run after final edits (see latest run below).
 - `yarn build` (`tsc && vite build`) — production frontend bundle built cleanly.
 - **Not verified:** Interactive Chrome DevTools visual inspection was blocked because Chrome remote debugging (`DevToolsActivePort`) was not running/available in the environment; `yarn tauri dev` was not launched interactively.
+
+---
+
+## Phase 1 QA review (appended 2026-12-05)
+
+**Result: PASS WITH WARNINGS.** Full write-up: `docs/phases/PHASE_01_QA_REPORT.md`.
+
+Confirmed bugs fixed in this review. No new features and no IPC contract change.
+
+- Theme was applied from a deferred module, so a saved dark theme could flash light. `public/theme-init.js` now sets `.dark` before first paint without an inline script.
+- Overlapping `health_check` calls could let a slower response replace a newer one.
+- The theme control was a radiogroup without arrow-key behavior.
+- Settings showed `~/Downloads` and `Unlimited` for features that do not exist yet. Those rows now say `Not configured`.
+- `document.getElementById("root")` was cast past `null`.
+- The settings shortcut list omitted `7`, which the app already handles.
+- The status bar did not keep one live region across health states, and the speed readouts had no accessible names. Section changes are announced.
+
+### Files touched in the QA review
+
+- **Added:** `public/theme-init.js`, `src/stores/appStore.test.ts`, `docs/phases/PHASE_01_QA_REPORT.md`
+- **Modified:** `index.html`, `src/main.tsx`, `src/App.tsx`, `src/App.test.tsx`, `src/lib/theme.ts`, `src/lib/theme.test.ts`, `src/stores/appStore.ts`, `src/features/health/HealthIndicator.tsx`, `src/features/settings/SettingsView.tsx`, `src/components/states/LoadingState.tsx`, `src/components/layout/StatusBar.tsx`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/ROADMAP.md`, `docs/phases/PHASE_01.md`, `README.md`, `docs/PROJECT_STATUS.md`
+- **Untouched:** `src/services/ipc.ts`, `src-tauri/` command and capability files, `docs/IPC_CONTRACT.md`, `package.json`, lockfiles
+
+### Check results (this review, macOS 27.2.0, arm64, Rust 1.100.1, Node 24.18.0)
+
+| Check                                              | Result                                                                                                                                                                       |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn typecheck`                                   | Passed                                                                                                                                                                       |
+| `yarn tsc -p tsconfig.node.json --noEmit`          | Passed (`vite.config.ts` is not covered by `yarn typecheck`)                                                                                                                 |
+| `yarn lint`                                        | Passed                                                                                                                                                                       |
+| `yarn test`                                        | Passed: 5 files, 15 tests                                                                                                                                                    |
+| `yarn rust:fmt`                                    | Passed                                                                                                                                                                       |
+| `yarn rust:lint`                                   | Passed outside the sandbox. Inside the sandbox, `aws-lc-sys` failed with `Operation not permitted` while copying a header. That is an environment failure, not a code defect |
+| `yarn rust:test`                                   | Passed: 5 tests                                                                                                                                                              |
+| `cargo check --manifest-path src-tauri/Cargo.toml` | Passed                                                                                                                                                                       |
+| `yarn audit --level moderate`                      | 0 vulnerabilities, 528 packages                                                                                                                                              |
+| `cargo audit`                                      | Not run. `cargo-audit` is not installed                                                                                                                                      |
+| `yarn tauri build --debug --no-bundle`             | Passed. Binary: `src-tauri/target/debug/torrent_man`                                                                                                                         |
+| Debug launch                                       | Process stayed up. Log: `health check info=HealthInfo { app_version: "0.1.0", os: "macos", arch: "aarch64" }`                                                                |
+| Window                                             | System dark and explicit light both rendered. Settings showed version `0.1.0`, `macos`, `aarch64`. Geist loaded from `tauri://localhost`                                     |
+
+The one `tauri_runtime_wry: web content process terminated` debug line still appears before the health check. The window recovered.
+
+`yarn verify` on the final tree exited 0 (2026-12-05): typecheck, lint, Prettier, 15 frontend tests, rustfmt, Clippy, 5 Rust tests.

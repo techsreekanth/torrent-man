@@ -32,16 +32,18 @@ React component → Zustand store → src/services/ipc.ts
 
 ## Frontend layout (`src/`)
 
-| Path                  | Role                                                         |
-| --------------------- | ------------------------------------------------------------ |
-| `main.tsx`, `App.tsx` | Entry point and root component                               |
-| `services/ipc.ts`     | The only file that calls Tauri `invoke`; holds all IPC types |
-| `stores/`             | Zustand stores; call `ipc`, expose state and actions         |
-| `features/<name>/`    | UI for one feature (currently `health`)                      |
-| `components/layout/`  | App frame                                                    |
-| `components/ui/`      | shadcn/ui components (generated, then owned by us)           |
-| `lib/`                | Small helpers (`cn` for class names)                         |
-| `test/setup.ts`       | Vitest setup                                                 |
+| Path                   | Role                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `main.tsx`, `App.tsx`  | Entry point, theme application, global shortcuts                             |
+| `public/theme-init.js` | Blocking pre-paint theme script. Must use the same key as `src/lib/theme.ts` |
+| `services/ipc.ts`      | The only file that calls Tauri `invoke`; holds all IPC types                 |
+| `stores/`              | Zustand stores (`appStore` health, `uiStore` navigation/theme); call `ipc`   |
+| `features/<name>/`     | UI for one feature (`health`, `torrents`, `settings`)                        |
+| `components/layout/`   | App frame: shell, sidebar, toolbar, status bar                               |
+| `components/states/`   | Loading, empty, error, and keyboard-cap primitives                           |
+| `components/ui/`       | shadcn/ui components (generated, then owned by us)                           |
+| `lib/`                 | Small helpers (`theme`, `navigation`, `cn`)                                  |
+| `test/setup.ts`        | Vitest setup                                                                 |
 
 ## Errors
 
@@ -62,8 +64,10 @@ logging and no telemetry.
   `default-features = false, features = ["rust-tls"]`, so its `http-api`, `http-api-client`
   and `webui` features are not compiled in.
 - **Capabilities.** `src-tauri/capabilities/default.json` grants the `main` window only
-  `core:default` (basic window/event/app APIs). No shell, filesystem, HTTP, dialog or
-  opener permissions. The template's opener plugin was removed.
+  `core:default`. That set expands to the path, event, window, webview, app, image,
+  resources, menu, and tray defaults: path-string helpers, window and monitor queries,
+  and `core:webview:allow-internal-toggle-devtools`. No shell, filesystem, HTTP, dialog,
+  or opener permissions. The template's opener plugin was removed.
 - **CSP.** `default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:;
 font-src 'self' data:; style-src 'self' 'unsafe-inline'`. Scripts load only from the
   app bundle; the webview can only connect to Tauri IPC. `'unsafe-inline'` is allowed for
@@ -76,17 +80,18 @@ capability entry. That is Tauri's default; capabilities gate plugin and core API
 
 ## Decisions
 
-| #   | Decision                                                    | Why                                                                                           |
-| --- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 1   | Tauri 2.13 (not 3.0 alpha)                                  | 3.0 is pre-release                                                                            |
-| 2   | TypeScript 6.0.3, not 7.0.2                                 | `typescript-eslint` 8.74 supports TypeScript `<6.1.0` only. Upgrade when it supports 7        |
-| 3   | librqbit 9.1 with `rust-tls`, default features off          | No HTTP API client, no system OpenSSL; same TLS code on every platform                        |
-| 4   | Only `torrent/` imports `librqbit`                          | Keeps the engine replaceable and commands thin                                                |
-| 5   | Only `services/ipc.ts` imports Tauri `invoke` (ESLint rule) | One typed place for the contract; easy to mock in tests                                       |
-| 6   | Every command returns `AppResult<T>`, even infallible ones  | One error shape on the wire; the frontend handles all commands the same way                   |
-| 7   | Errors carry a stable `code`                                | UI logic must not depend on human-readable text                                               |
-| 8   | Logs to stderr only                                         | Smallest thing that works; file logging can be added when there is something worth keeping    |
-| 9   | Removed `tauri-plugin-opener`                               | Unused; fewer permissions                                                                     |
-| 10  | IPC types are hand-mirrored, not generated                  | One command today; a generator (e.g. `tauri-specta`) is a dependency to add only when it pays |
-| 11  | `rust-version = "1.100"` in `Cargo.toml`                    | A lower value makes Cargo silently pick older crate versions (it selected Tauri 2.11)         |
-| 12  | shadcn/ui preset `radix-nova`, neutral base colour          | CLI default for Vite + Radix                                                                  |
+| #   | Decision                                                    | Why                                                                                                                       |
+| --- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Tauri 2.13 (not 3.0 alpha)                                  | 3.0 is pre-release                                                                                                        |
+| 2   | TypeScript 6.0.3, not 7.0.2                                 | `typescript-eslint` 8.74 supports TypeScript `<6.1.0` only. Upgrade when it supports 7                                    |
+| 3   | librqbit 9.1 with `rust-tls`, default features off          | No HTTP API client, no system OpenSSL; same TLS code on every platform                                                    |
+| 4   | Only `torrent/` imports `librqbit`                          | Keeps the engine replaceable and commands thin                                                                            |
+| 5   | Only `services/ipc.ts` imports Tauri `invoke` (ESLint rule) | One typed place for the contract; easy to mock in tests                                                                   |
+| 6   | Every command returns `AppResult<T>`, even infallible ones  | One error shape on the wire; the frontend handles all commands the same way                                               |
+| 7   | Errors carry a stable `code`                                | UI logic must not depend on human-readable text                                                                           |
+| 8   | Logs to stderr only                                         | Smallest thing that works; file logging can be added when there is something worth keeping                                |
+| 9   | Removed `tauri-plugin-opener`                               | Unused; fewer permissions                                                                                                 |
+| 10  | IPC types are hand-mirrored, not generated                  | One command today; a generator (e.g. `tauri-specta`) is a dependency to add only when it pays                             |
+| 11  | `rust-version = "1.100"` in `Cargo.toml`                    | A lower value makes Cargo silently pick older crate versions (it selected Tauri 2.11)                                     |
+| 12  | shadcn/ui preset `radix-nova`, neutral base colour          | CLI default for Vite + Radix                                                                                              |
+| 13  | Blocking `public/theme-init.js`, not an inline script       | CSP has no `script-src 'unsafe-inline'`. Module scripts are deferred, so a classic script sets `.dark` before first paint |

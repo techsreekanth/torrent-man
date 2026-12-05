@@ -3,8 +3,9 @@
 A modern, lightweight, cross-platform torrent downloader built with Rust and Tauri 2.
 First target: macOS on Apple Silicon.
 
-**Status:** Phase 1 (project foundation) is complete. The app starts and shows a backend
-health check. It cannot download torrents yet. See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+**Status:** Phase 1 (project foundation) is complete. The app starts, shows the workspace
+shell, and verifies the backend with a health check. It cannot download torrents yet.
+See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## Stack
 
@@ -53,3 +54,5 @@ Logs are written to stderr. Set the level with `TORRENT_MAN_LOG`, for example
 - [docs/ROADMAP.md](docs/ROADMAP.md) — phases
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — current state and next steps
 - [docs/phases/PHASE_01.md](docs/phases/PHASE_01.md) — what Phase 1 delivered, with Rust notes
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — visual language and shell
+- [docs/phases/PHASE_01_QA_REPORT.md](docs/phases/PHASE_01_QA_REPORT.md) — Phase 1 QA result

@@ -35,8 +35,8 @@ Removed: `tauri-plugin-opener` / `@tauri-apps/plugin-opener` (unused) and the te
 
 ## Not done on purpose
 
-- No torrent session, downloads, settings or persistence (later phases).
-- No file logging, dark-mode toggle, navigation or routing.
+- No torrent session, downloads, or persistence (later phases). Settings in this phase are appearance and diagnostics only.
+- No file logging or client-side router. Dark mode, sidebar navigation, and keyboard shortcuts were added in the design foundation (see the QA correction below).
 - No end-to-end (WebDriver) tests; unit and component tests only.
 - No CI workflow.
 
@@ -69,3 +69,10 @@ Removed: `tauri-plugin-opener` / `@tauri-apps/plugin-opener` (unused) and the te
   for the whole crate (`unsafe_code = "forbid"`), so the compiler rejects any use.
 - **Cargo features.** Optional parts of a dependency chosen at compile time. We turn
   librqbit's defaults off so its HTTP API code is never compiled into the app.
+
+## QA correction (2026-12-05)
+
+The original "Not done" list was written before the frontend design foundation. Dark mode,
+sidebar navigation, keyboard shortcuts, and the settings view are in Phase 1. File logging,
+a torrent session, and a client-side router are still out. The review and its result are in
+[PHASE_01_QA_REPORT.md](PHASE_01_QA_REPORT.md).

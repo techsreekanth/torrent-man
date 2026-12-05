@@ -1,7 +1,9 @@
 export type ThemePreference = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 
-const STORAGE_KEY = "torrentflow.theme";
+// `public/theme-init.js` must use this same string. That script is blocking and
+// runs before the module bundle, so the first paint matches the saved theme.
+export const THEME_STORAGE_KEY = "torrentflow.theme";
 
 export function isThemePreference(value: unknown): value is ThemePreference {
   return value === "system" || value === "light" || value === "dark";
@@ -9,7 +11,7 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 
 export function getStoredThemePreference(): ThemePreference {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
     return isThemePreference(raw) ? raw : "system";
   } catch {
     return "system";
@@ -18,7 +20,7 @@ export function getStoredThemePreference(): ThemePreference {
 
 export function saveThemePreference(theme: ThemePreference): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, theme);
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
     // Ignore storage failures in restricted webview/test contexts.
   }

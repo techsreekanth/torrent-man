@@ -8,7 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { HealthIndicator } from "@/features/health/HealthIndicator";
 import { SettingsView } from "@/features/settings/SettingsView";
 import { TorrentDashboard } from "@/features/torrents/TorrentDashboard";
-import type { SidebarSectionId } from "@/lib/navigation";
+import { getSidebarSection, type SidebarSectionId } from "@/lib/navigation";
 import { subscribeToSystemTheme } from "@/lib/theme";
 import { useAppStore } from "@/stores/appStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -90,50 +90,56 @@ export default function App() {
   }, [activeSection, setActiveSection]);
 
   const isSettingsView = activeSection === "settings";
+  const sectionLabel = getSidebarSection(activeSection).label;
 
   return (
     <TooltipProvider delayDuration={300}>
-      <AppShell
-        sidebar={
-          <Sidebar
-            activeSection={activeSection}
-            onSelectSection={setActiveSection}
-            counts={{
-              all: 0,
-              downloading: 0,
-              completed: 0,
-              seeding: 0,
-              paused: 0,
-              failed: 0,
-            }}
-          />
-        }
-        toolbar={
-          <Toolbar
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onClearSearch={clearSearchQuery}
-            isSearchDisabled={isSettingsView}
-            searchInputRef={searchInputRef}
-            theme={theme}
-            resolvedTheme={resolvedTheme}
-            onCycleTheme={cycleTheme}
-          />
-        }
-        statusBar={
-          <StatusBar
-            leftSlot={
-              <HealthIndicator
-                onOpenDiagnostics={() => {
-                  setActiveSection("settings");
-                }}
-              />
-            }
-          />
-        }
-      >
-        {isSettingsView ? <SettingsView /> : <TorrentDashboard filter={activeSection} />}
-      </AppShell>
+      <>
+        <div className="sr-only" aria-live="polite">
+          {sectionLabel}
+        </div>
+        <AppShell
+          sidebar={
+            <Sidebar
+              activeSection={activeSection}
+              onSelectSection={setActiveSection}
+              counts={{
+                all: 0,
+                downloading: 0,
+                completed: 0,
+                seeding: 0,
+                paused: 0,
+                failed: 0,
+              }}
+            />
+          }
+          toolbar={
+            <Toolbar
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onClearSearch={clearSearchQuery}
+              isSearchDisabled={isSettingsView}
+              searchInputRef={searchInputRef}
+              theme={theme}
+              resolvedTheme={resolvedTheme}
+              onCycleTheme={cycleTheme}
+            />
+          }
+          statusBar={
+            <StatusBar
+              leftSlot={
+                <HealthIndicator
+                  onOpenDiagnostics={() => {
+                    setActiveSection("settings");
+                  }}
+                />
+              }
+            />
+          }
+        >
+          {isSettingsView ? <SettingsView /> : <TorrentDashboard filter={activeSection} />}
+        </AppShell>
+      </>
     </TooltipProvider>
   );
 }

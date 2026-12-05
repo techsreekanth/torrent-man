@@ -8,7 +8,12 @@ import "./index.css";
 // Apply stored/system theme synchronously before first paint without an inline CSP-violating script.
 applyThemeToDocument(getStoredThemePreference());
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+const rootElement = document.getElementById("root");
+if (rootElement === null) {
+  throw new Error("Missing #root element");
+}
+
+ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>,

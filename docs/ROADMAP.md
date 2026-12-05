@@ -6,11 +6,11 @@ confirmed by the project owner before work starts; each gets its own file in
 
 | Phase | Name                    | Scope                                                                                                 | Status   |
 | ----- | ----------------------- | ----------------------------------------------------------------------------------------------------- | -------- |
-| 1     | Project foundation      | Tooling, architecture, logging, errors, health check, typed IPC, app shell, tests, docs               | Done     |
+| 1     | Project foundation      | Tooling, architecture, logging, errors, health check, typed IPC, app shell, theme, tests, docs        | Done     |
 | 2     | Engine core             | Start a librqbit session; add a torrent by magnet link or `.torrent` file; list torrents and progress | Proposed |
 | 3     | Downloads UI            | Torrent list, add dialog, pause / resume / remove, live progress events                               | Proposed |
 | 4     | Files and settings      | Choose download folder, select files inside a torrent, persist settings and resume after restart      | Proposed |
-| 5     | Limits and polish       | Speed limits, queueing, notifications, dark mode, keyboard shortcuts                                  | Proposed |
+| 5     | Limits and polish       | Speed limits, queueing, notifications. Dark mode and keyboard shortcuts already shipped in Phase 1    | Proposed |
 | 6     | Packaging and platforms | Signed macOS bundle, app icon, Windows and Linux builds                                               | Proposed |
 
 ## Out of scope for every phase

@@ -84,6 +84,12 @@ test("navigates sections via click and keyboard shortcuts, and toggles theme in 
   fireEvent.click(within(main).getByRole("button", { name: "Clear search" }));
   expect(screen.getByText("No active downloads")).toBeTruthy();
 
+  fireEvent.keyDown(window, { key: "7" });
+  expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+
+  fireEvent.keyDown(window, { key: "1" });
+  expect(screen.getByRole("heading", { name: "All Torrents" })).toBeTruthy();
+
   fireEvent.keyDown(window, { key: ",", metaKey: true });
   expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
   expect(screen.getByText("Backend Health & Runtime")).toBeTruthy();
@@ -92,6 +98,15 @@ test("navigates sections via click and keyboard shortcuts, and toggles theme in 
 
   fireEvent.click(screen.getByRole("radio", { name: /Dark/ }));
   expect(document.documentElement.classList.contains("dark")).toBe(true);
+
+  const lightRadio = screen.getByRole("radio", { name: /Light/ });
+  const darkRadio = screen.getByRole("radio", { name: /Dark/ });
+  expect(darkRadio.tabIndex).toBe(0);
+  expect(lightRadio.tabIndex).toBe(-1);
+
+  fireEvent.keyDown(darkRadio, { key: "ArrowLeft" });
+  expect(document.documentElement.classList.contains("dark")).toBe(false);
+  expect(document.activeElement).toBe(lightRadio);
 });
 
 test("supports arrow key navigation inside sidebar", async () => {

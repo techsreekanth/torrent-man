@@ -1,3 +1,4 @@
+import { useRef, type KeyboardEvent } from "react";
 import { FolderOpen, Monitor, Moon, Sun } from "lucide-react";
 
 import { Kbd } from "@/components/states/Kbd";
@@ -37,7 +38,7 @@ const THEME_OPTIONS: readonly {
 const SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "1 – 6", label: "Switch torrent filter" },
   { keys: "/", label: "Focus torrent search" },
-  { keys: "⌘ ,", label: "Open Settings" },
+  { keys: "7 / ⌘ ,", label: "Open Settings" },
   { keys: "↑ / ↓", label: "Navigate sidebar items" },
   { keys: "Esc", label: "Clear or blur search" },
 ];
@@ -46,6 +47,31 @@ export function SettingsView() {
   const theme = useUiStore((s) => s.theme);
   const resolvedTheme = useUiStore((s) => s.resolvedTheme);
   const setTheme = useUiStore((s) => s.setTheme);
+  const themeButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function moveTheme(nextIndex: number) {
+    const next = THEME_OPTIONS[nextIndex];
+    if (!next) return;
+    setTheme(next.value);
+    themeButtonRefs.current[nextIndex]?.focus();
+  }
+
+  function handleThemeKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (index + 1) % THEME_OPTIONS.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (index - 1 + THEME_OPTIONS.length) % THEME_OPTIONS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = THEME_OPTIONS.length - 1;
+    }
+
+    if (nextIndex === null) return;
+    event.preventDefault();
+    moveTheme(nextIndex);
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-6 py-6">
@@ -80,18 +106,25 @@ export function SettingsView() {
             aria-label="Theme preference"
             className="grid grid-cols-1 gap-2 sm:grid-cols-3"
           >
-            {THEME_OPTIONS.map((option) => {
+            {THEME_OPTIONS.map((option, index) => {
               const Icon = option.icon;
               const isSelected = theme === option.value;
 
               return (
                 <button
                   key={option.value}
+                  ref={(element) => {
+                    themeButtonRefs.current[index] = element;
+                  }}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => {
                     setTheme(option.value);
+                  }}
+                  onKeyDown={(event) => {
+                    handleThemeKeyDown(event, index);
                   }}
                   className={cn(
                     "flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors outline-none",
@@ -150,7 +183,7 @@ export function SettingsView() {
             </div>
             <div className="flex items-center gap-2">
               <span className="tf-mono-meta border-border bg-surface-subtle text-muted-foreground rounded border px-2 py-1 text-[11px]">
-                ~/Downloads
+                Not configured
               </span>
               <Button type="button" variant="outline" size="sm" disabled className="h-7 text-xs">
                 <FolderOpen aria-hidden="true" />
@@ -194,7 +227,7 @@ export function SettingsView() {
                 Configure maximum download and upload throughput caps.
               </p>
             </div>
-            <span className="tf-mono-meta text-muted-foreground">Unlimited</span>
+            <span className="tf-mono-meta text-muted-foreground">Not configured</span>
           </div>
 
           <div className="flex items-center justify-between gap-4 px-4 py-3">

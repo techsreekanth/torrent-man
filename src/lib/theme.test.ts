@@ -1,11 +1,13 @@
 import { beforeEach, expect, test } from "vitest";
 
+import themeInitSource from "../../public/theme-init.js?raw";
 import {
   applyThemeToDocument,
   getStoredThemePreference,
   isThemePreference,
   resolveTheme,
   saveThemePreference,
+  THEME_STORAGE_KEY,
 } from "./theme";
 
 beforeEach(() => {
@@ -25,6 +27,10 @@ test("persists and restores stored theme preference", () => {
   expect(getStoredThemePreference()).toBe("system");
   saveThemePreference("dark");
   expect(getStoredThemePreference()).toBe("dark");
+});
+
+test("pre-paint script uses the same storage key as the theme module", () => {
+  expect(themeInitSource).toContain(`"${THEME_STORAGE_KEY}"`);
 });
 
 test("applies dark and light classes to document root", () => {
