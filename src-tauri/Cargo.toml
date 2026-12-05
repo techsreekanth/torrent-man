@@ -23,10 +23,11 @@ serde_json = "1"
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-tokio = { version = "1", features = ["macros", "rt"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "fs"] }
 # Torrent engine (used from Phase 2). Default features are off so the optional
 # HTTP API client is not compiled in; `rust-tls` avoids a system OpenSSL dependency.
 librqbit = { version = "9.1", default-features = false, features = ["rust-tls"] }
+tauri-plugin-dialog = "2.9"
 
 [lints.rust]
 unsafe_code = "forbid"

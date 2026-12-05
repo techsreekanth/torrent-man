@@ -50,6 +50,7 @@ Each area has one job. Put code where the table says; do not reach across bounda
 | `src-tauri/src/lib.rs`     | App startup, command registration                          | Contain business logic                             |
 | `src-tauri/src/commands/`  | Tauri commands, one file per feature; thin                 | Import `librqbit`; return anything but `AppResult` |
 | `src-tauri/src/torrent/`   | The torrent engine; the only place that imports `librqbit` | Know about Tauri windows or the UI                 |
+| `src-tauri/src/events.rs`  | Backend-to-frontend events (the one statistics worker)     | Spawn more than one worker; import `librqbit`      |
 | `src-tauri/src/error.rs`   | `AppError`, its codes and wire format                      | —                                                  |
 | `src-tauri/src/logging.rs` | Logging setup                                              | Send logs anywhere but stderr / local files        |
 | `src-tauri/capabilities/`  | What the webview is permitted to do                        | Grant permissions "just in case"                   |
@@ -98,7 +99,9 @@ These files affect everyone. Change them deliberately, in small diffs, and say s
 - Structs sent to the frontend derive `Serialize` with `#[serde(rename_all = "camelCase")]`.
 - Log with `tracing` macros and structured fields (`tracing::info!(id = %id, "added")`),
   never `println!`. Never log secrets or full file-system paths of user content at `info`.
-- Long-running work is `async` on the Tokio runtime; never block it with heavy sync work.
+- Long-running work is `async` on the Tokio runtime; never block it with heavy sync work
+  (use `tokio::task::spawn_blocking` for slow filesystem checks).
+- Never hold a `Mutex`/`RwLock` guard across an `.await`.
 - The user is learning Rust: add a short plain-English comment where a Rust concept
   (ownership, traits, `?`, lifetimes, async) is doing non-obvious work.
 - Unit tests live next to the code in a `#[cfg(test)] mod tests` block.
@@ -121,6 +124,12 @@ These files affect everyone. Change them deliberately, in small diffs, and say s
 - No shell plugin. No broad filesystem permission. If file access is needed later, scope
   it to the specific directory the user picked.
 - The webview is untrusted input: validate every command argument in Rust.
+- Commands never accept a filesystem path from the webview. To let the user choose a file
+  or folder, open the native picker from Rust (see `commands/torrents.rs`).
+- Removing a torrent keeps its files unless `deleteFiles` is explicitly `true`, and file
+  deletion must pass `validate_deletion` first.
+- Never pass an `http(s)` URL to librqbit's `add_torrent`; only validated `magnet:` links.
+- Do not log magnet links or tracker URLs (they can contain private keys); log the info hash.
 - Keep the CSP in `tauri.conf.json` strict; never set it to `null`.
 - No remote code or assets: fonts, scripts and styles are bundled.
 - Do not commit secrets or `.env` files.

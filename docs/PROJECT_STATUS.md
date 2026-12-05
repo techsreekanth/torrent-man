@@ -1,7 +1,9 @@
 # Project status
 
-**Last updated:** 2026-12-05 · **Current phase:** 1 (Project foundation + Frontend design foundation) — complete ·
-**Next phase:** 2 (Engine core) — not started, scope needs owner confirmation
+**Last updated:** 2026-12-05 · **Current phase:** 2 (Core torrent engine) — backend complete ·
+**Next phase:** 3 (Downloads UI) — not started, scope needs owner confirmation
+
+The newest section is at the bottom: "Phase 2 — Core torrent engine".
 
 ## Completed in Phase 1
 
@@ -202,3 +204,132 @@ Confirmed bugs fixed in this review. No new features and no IPC contract change.
 The one `tauri_runtime_wry: web content process terminated` debug line still appears before the health check. The window recovered.
 
 `yarn verify` on the final tree exited 0 (2026-12-05): typecheck, lint, Prettier, 15 frontend tests, rustfmt, Clippy, 5 Rust tests.
+
+---
+
+## Phase 2 — Core torrent engine (appended 2026-12-05)
+
+Phase write-up: `docs/phases/PHASE_02.md`. Engine reference: `docs/TORRENT_ENGINE.md`.
+
+### Phase 1 check before starting
+
+Phase 1 was complete and committed (`953f919`), the working tree was clean, and
+`docs/phases/PHASE_01_QA_REPORT.md` listed warnings but no blockers.
+
+The Phase 2 brief named the project "TorrentFlow" and the package manager "pnpm". The
+repository says Torrent Man and yarn 1, and `AGENTS.md` is the rulebook, so those were kept.
+
+### Completed
+
+- [x] librqbit 9.1.0 capabilities checked against its source (table in `docs/TORRENT_ENGINE.md`)
+- [x] `TorrentEngine`: one managed session, background start, thread-safe state, graceful shutdown
+- [x] Add by magnet (non-blocking, tracked while fetching metadata) and by `.torrent` file (native picker)
+- [x] Duplicate detection by info hash; list; details; pause; resume; remove
+- [x] Removal keeps files by default; file deletion is opt-in and validated
+- [x] Configurable, persisted download folder (native picker)
+- [x] DTO models with explicit units; unknown values are `null`
+- [x] 11 Tauri commands, typed wrappers in `src/services/ipc.ts`, contract documented
+- [x] `torrents:update` event from a single worker, about 1/s, only on change
+- [x] Session restore after restart through librqbit's JSON store (fast resume off)
+- [x] Input validation: magnets, torrent files, ids, folders, metadata paths, deletions
+- [x] Rust tests, including a local peer-to-peer download
+- [x] Docs: `PHASE_02.md`, `TORRENT_ENGINE.md`, `IPC_CONTRACT.md`, `ARCHITECTURE.md`,
+      `learning/PHASE_02_RUST.md`, `ROADMAP.md`, `AGENTS.md`, `README.md`
+
+### Shared files changed (per AGENTS.md)
+
+- `src-tauri/Cargo.toml`: added `tauri-plugin-dialog` 2.9; Tokio features
+  `rt-multi-thread`, `sync`, `time`, `fs`. `Cargo.lock` updated by Cargo.
+- `src-tauri/src/lib.rs`: dialog plugin, engine setup, 11 commands, shutdown on exit.
+- `src-tauri/src/error.rs`: 10 new `AppError` variants and codes.
+- `src/services/ipc.ts`: torrent types, wrappers, `onTorrentsUpdate`.
+- `AGENTS.md`: `events.rs` ownership row; rules on paths, deletion, logging, locks.
+- **Not changed:** `src-tauri/capabilities/default.json` (still `core:default` only),
+  `tauri.conf.json`, `package.json`, `yarn.lock`, all UI components and stores.
+
+### Files
+
+- **Added:** `src-tauri/src/torrent/engine.rs`, `src-tauri/src/torrent/models.rs`,
+  `src-tauri/src/torrent/validation.rs`, `src-tauri/src/commands/torrents.rs`,
+  `src-tauri/src/events.rs`, `docs/TORRENT_ENGINE.md`, `docs/phases/PHASE_02.md`,
+  `docs/learning/PHASE_02_RUST.md`
+- **Modified:** `src-tauri/src/torrent/mod.rs`, `src-tauri/src/commands/mod.rs`,
+  `src-tauri/src/lib.rs`, `src-tauri/src/error.rs`, `src-tauri/Cargo.toml`,
+  `src-tauri/Cargo.lock`, `src/services/ipc.ts`, `src/services/ipc.test.ts`,
+  `docs/IPC_CONTRACT.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`,
+  `docs/PROJECT_STATUS.md`, `AGENTS.md`, `README.md`
+
+Nothing has been committed. All Phase 2 changes are in the working tree.
+
+### Check results (run 2026-12-05, macOS 27.2.1, arm64, Rust 1.100.1, Node 24.18.0)
+
+`yarn verify` exited 0 on the final code:
+
+| Check                                   | Result                            |
+| --------------------------------------- | --------------------------------- |
+| `yarn typecheck`                        | Passed                            |
+| `yarn lint`                             | Passed, no warnings               |
+| `yarn format:check`                     | Passed                            |
+| `yarn test` (Vitest)                    | Passed: 5 files, 17 tests (2 new) |
+| `yarn rust:fmt`                         | Passed                            |
+| `yarn rust:lint` (Clippy `-D warnings`) | Passed, no warnings               |
+| `yarn rust:test` (cargo test)           | Passed: 33 tests (28 new)         |
+| `cargo check`                           | Passed                            |
+
+Also run:
+
+- `cargo test --lib` five times in a row: 33 passed each time (checks the networking tests
+  for flakiness).
+- The local integration test really downloads: a 300 KiB torrent created in the test is
+  fetched from a librqbit seeder on `127.0.0.1` and compared byte for byte.
+- `yarn tauri build --debug --no-bundle`: succeeded.
+- Launched the debug binary. Log showed the TCP listener, DHT start, JSON persistence in
+  `~/Library/Application Support/com.torrent.man/`, `torrent engine ready`, the frontend's
+  `health_check`, and on Cmd+Q `statistics worker stopped` then `torrent engine stopped`.
+
+**Not run / not verified**
+
+- No download from the public internet. DHT bootstrap, trackers and real magnet metadata
+  fetching have not been exercised end to end.
+- The native file and folder pickers were not opened (they need a person).
+  `add_torrent_file` and `set_download_directory` compile and their engine halves are
+  tested, but the picker path itself is untested.
+- No command was invoked from the webview; the UI does not call the new commands yet.
+- The `torrents:update` event was not observed in a webview (the worker's start and stop
+  were seen in the log).
+- Release build, bundle, Windows and Linux: not built.
+- `cargo audit`: not run (`cargo-audit` is not installed).
+
+### Blockers
+
+None.
+
+### Known limitations (details in `docs/TORRENT_ENGINE.md`)
+
+- A torrent whose target file already exists goes to `error`; re-adding a torrent you
+  removed while keeping its files therefore fails. Needs an explicit "use existing files" option.
+- After a restart every torrent re-checks its files (fast resume is off).
+- Magnets still waiting for metadata are not restored after a restart and never time out.
+- `addedAtUnixMs` is `null` for restored torrents; `uploadedBytes` resets on pause/restart.
+- Random listening port, no UPnP: incoming connections usually need manual port forwarding.
+- BitTorrent v2-only magnets are rejected.
+- Quitting takes about one second (fixed wait inside librqbit's `Session::stop`).
+- The UI shows "TorrentFlow"; the app, window and bundle say "Torrent Man". Owner decision needed.
+- The launch during verification created the real app data folder
+  `~/Library/Application Support/com.torrent.man/` (empty session store). It is safe to delete.
+
+### Instructions for the next agent (Phase 3, frontend)
+
+1. Read `AGENTS.md`, then `docs/phases/PHASE_02.md` section "Frontend integration
+   instructions". It lists the store shape, the subscription code, error handling per
+   code, and rendering rules.
+2. Run `yarn install && yarn verify` first to confirm the green baseline.
+3. Use only `src/services/ipc.ts`. Do not install `@tauri-apps/plugin-dialog` and do not
+   add capabilities: file and folder pickers are opened by the backend.
+4. First manual test to do in the running app (`yarn tauri dev`): add a legally
+   distributed torrent, for example an official Linux distribution image, by magnet and by
+   file. This is the first real-network run; record the result here.
+5. Do not send `deleteFiles: true` without an explicit confirmation dialog.
+6. If the backend contract must change, change the Rust type, `ipc.ts` and
+   `docs/IPC_CONTRACT.md` together.
+7. Do not commit or push without the owner's approval.

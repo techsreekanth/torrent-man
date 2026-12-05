@@ -1,19 +1,16 @@
-//! Torrent engine boundary. Intentionally empty in Phase 1.
+//! Torrent engine boundary.
 //!
-//! From Phase 2 this module owns the `librqbit::Session`. Nothing outside this
-//! module may import `librqbit` directly, so the engine stays replaceable.
+//! This module owns the `librqbit::Session`. Nothing outside it may import
+//! `librqbit`, so the engine stays replaceable, and nothing inside it may know
+//! about Tauri windows or the UI. See docs/TORRENT_ENGINE.md.
+//!
+//! - `engine`     - `TorrentEngine`: the session and every operation on it
+//! - `models`     - the JSON shapes (DTOs) sent to and received from the frontend
+//! - `validation` - checks on untrusted input: magnets, ids, folders, deletions
 
-// Keeps the dependency linked (and compatibility-checked) until Phase 2 uses it for real.
-use librqbit as _;
+mod engine;
+mod models;
+mod validation;
 
-#[cfg(test)]
-mod tests {
-    /// Compatibility check: proves librqbit compiles and links with our toolchain
-    /// and feature flags. Pure parsing, no network or disk access.
-    #[test]
-    fn librqbit_links_and_parses_a_magnet() {
-        let magnet = "magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=test";
-        let parsed = librqbit::Magnet::parse(magnet).unwrap();
-        assert!(parsed.as_id20().is_some());
-    }
-}
+pub use engine::{EngineConfig, TorrentEngine};
+pub use models::*;
