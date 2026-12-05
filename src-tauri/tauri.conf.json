@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "torrent_man",
+  "productName": "Torrent Man",
   "version": "0.1.0",
   "identifier": "com.torrent.man",
   "build": {
@@ -12,13 +12,16 @@
   "app": {
     "windows": [
       {
-        "title": "torrent_man",
-        "width": 800,
-        "height": 600
+        "label": "main",
+        "title": "Torrent Man",
+        "width": 1100,
+        "height": 720,
+        "minWidth": 800,
+        "minHeight": 560
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {
